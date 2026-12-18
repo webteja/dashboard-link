@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated owner profile for Iris Private Tabs sync.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "SecuritySettings": {
+      "title": "SecuritySettings",
+      "description": "Non-secret policy settings synced per user. Master password hash stays strictly local.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "protectionEnabled": {
+          "type": "boolean"
+        },
+        "autoLockTabSwitch": {
+          "type": "boolean"
+        },
+        "autoLockWindowBlur": {
+          "type": "boolean"
+        },
+        "inactivityTimeoutSec": {
+          "type": "number"
+        },
+        "cameraConsentEnabled": {
+          "type": "boolean"
+        },
+        "retentionDays": {
+          "type": "number"
+        },
+        "appearance": {
+          "type": "string",
+          "enum": ["light", "dark", "system"],
+          "maxLength": 16
+        },
+        "protectedDomains": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "protectionEnabled",
+        "autoLockTabSwitch",
+        "autoLockWindowBlur",
+        "inactivityTimeoutSec",
+        "cameraConsentEnabled",
+        "retentionDays",
+        "appearance",
+        "protectedDomains",
+        "updatedAt"
+      ]
+    },
+    "SecurityEvent": {
+      "title": "SecurityEvent",
+      "description": "Privacy-preserving security audit event (never stores passwords, cookies, or page contents).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "ACCESS_ATTEMPT",
+            "AUTH_SUCCESS",
+            "AUTH_FAILURE",
+            "LOCKOUT_TRIGGERED",
+            "AUTO_LOCK_TAB_SWITCH",
+            "AUTO_LOCK_WINDOW_BLUR",
+            "AUTO_LOCK_INACTIVITY",
+            "MANUAL_LOCK_ALL",
+            "PASSWORD_CHANGED",
+            "SETTINGS_UPDATED"
+          ],
+          "maxLength": 40
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "accountHint": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "attemptCount": {
+          "type": "number"
+        },
+        "lockoutDurationSec": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["extension", "web_simulator"],
+          "maxLength": 24
+        },
+        "captureId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "eventType",
+        "domain",
+        "attemptCount",
+        "lockoutDurationSec",
+        "source",
+        "createdAt"
+      ]
+    },
+    "VerificationCapture": {
+      "title": "VerificationCapture",
+      "description": "Metadata for optional informed-consent camera verification snapshot.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storagePath": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 256
+        },
+        "triggerEvent": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "domain": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "targetUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "source": {
+          "type": "string",
+          "enum": ["extension", "web_simulator"],
+          "maxLength": 24
+        },
+        "thumbnailDataUrl": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "consentAcknowledged": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "storagePath",
+        "triggerEvent",
+        "domain",
+        "consentAcknowledged",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner profile document."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SecuritySettings" },
+      "description": "Synced non-secret protection settings for the authenticated owner."
+    },
+    "/users/{userId}/securityEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityEvent" },
+      "description": "Owner-only security audit log events."
+    },
+    "/users/{userId}/captures/{captureId}": {
+      "schema": { "$ref": "#/entities/VerificationCapture" },
+      "description": "Owner-only metadata for optional consent-based verification photographs."
+    }
+  }
+}

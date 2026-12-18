@@ -1,0 +1,6 @@
+{
+  "name": "Iris – Private Tabs",
+  "description": "Manifest V3 Chrome extension, Liquid Glass authentication console, and Firebase security activity monitor for personal Google services.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": []
+}

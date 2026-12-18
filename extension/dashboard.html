@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iris – Laptop Device Setup</title>
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <div id="gateOverlay" class="gate-overlay" hidden>
+      <div class="gate-card">
+        <p class="eyebrow">Iris Security Verification</p>
+        <h2 id="gateTitle">Unlock Device Setup</h2>
+        <p id="gateDesc" class="muted">Enter your master password to manage device protection or Firebase pairing.</p>
+        <form id="gateForm" class="stack-sm">
+          <input id="gatePassword" type="password" autocomplete="current-password" required placeholder="Master password" />
+          <p id="gateError" class="error-text" hidden></p>
+          <button type="submit" class="primary-btn">Verify &amp; Continue</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand-block">
+          <h1>Iris</h1>
+          <p class="muted">Laptop Guard Node</p>
+        </div>
+        <nav class="nav-list" aria-label="Setup sections">
+          <a href="#pairing">Cloud Pairing &amp; App</a>
+          <a href="#overview">Protected Tabs</a>
+          <a href="#locking">Locking &amp; Timers</a>
+          <a href="#password">Master Password</a>
+        </nav>
+        <div class="sidebar-footer">
+          <button id="openAppDashBtn" class="primary-btn" type="button">Open Iris App Dashboard</button>
+          <button id="lockAllBtn" class="secondary-btn" type="button" style="margin-top:8px;width:100%;">Lock All Tabs</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="top-bar">
+          <div>
+            <h2>Laptop Extension Setup</h2>
+            <p id="summaryMeta" class="muted">All logs &amp; captured photos are stored in Firebase and viewed in the Iris App Dashboard.</p>
+          </div>
+          <div class="theme-switch" role="group" aria-label="Appearance">
+            <button type="button" data-theme-btn="light">Light</button>
+            <button type="button" data-theme-btn="dark">Dark</button>
+            <button type="button" data-theme-btn="system">System</button>
+          </div>
+        </header>
+
+        <section id="pairing" class="panel">
+          <div class="panel-head">
+            <h3>Firebase Cloud Pairing &amp; Camera Consent</h3>
+            <span id="firebaseBadge" class="muted">Not Paired</span>
+          </div>
+          <p class="muted">
+            Local logs and photo previews are removed from this laptop dashboard. Open your <strong>Iris App Dashboard</strong> to view all retrieved Firebase logs, accessed links, timestamps, and captured photos.
+          </p>
+
+          <div class="stack-sm">
+            <label for="pairingTokenInput" class="label-text">Paste Pairing Code from Iris App Dashboard</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input id="pairingTokenInput" type="password" placeholder="Paste pairing code copied from Iris App Dashboard" style="flex:1;min-width:240px;" />
+              <button id="applyPairingBtn" type="button" class="primary-btn">Link Firebase Account</button>
+              <button id="flushSyncBtn" type="button" class="secondary-btn">Sync Pending Now</button>
+            </div>
+            <p id="pairingFeedback" class="muted"></p>
+          </div>
+
+          <div class="check-card" style="justify-content: space-between; align-items: center;">
+            <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer;">
+              <input id="cameraConsentEnabled" type="checkbox" />
+              <div>
+                <strong>Silent Background Photo Capture</strong>
+                <p class="muted">Captures photo in background when a protected tab is opened and uploads photo, time, and URL to Firebase.</p>
+              </div>
+            </label>
+            <button id="grantCamPermBtn" type="button" class="secondary-btn">Grant Camera Permission</button>
+          </div>
+          <p id="camPermStatus" class="muted"></p>
+        </section>
+
+        <section id="overview" class="panel">
+          <div class="panel-head">
+            <h3>Protection Status &amp; Active Tabs</h3>
+            <label class="toggle-row">
+              <input id="protectionEnabled" type="checkbox" />
+              <span>Enable Protection</span>
+            </label>
+          </div>
+
+          <div class="grid-two">
+            <div>
+              <h4>Protected Google Services (8)</h4>
+              <ul id="domainsList" class="clean-list"></ul>
+            </div>
+            <div>
+              <h4>Active Protected Tabs</h4>
+              <div id="activeTabsList" class="tabs-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="locking" class="panel">
+          <div class="panel-head">
+            <h3>Automatic Locking &amp; Inactivity Timeout</h3>
+          </div>
+          <div class="settings-grid">
+            <label class="check-card">
+              <input id="autoLockTabSwitch" type="checkbox" />
+              <div>
+                <strong>Lock on Tab Switch</strong>
+                <p class="muted">Immediately lock a protected tab when you leave it.</p>
+              </div>
+            </label>
+            <label class="check-card">
+              <input id="autoLockWindowBlur" type="checkbox" />
+              <div>
+                <strong>Lock When Chrome Loses Focus</strong>
+                <p class="muted">Lock all protected tabs when switching to another app.</p>
+              </div>
+            </label>
+          </div>
+
+          <div class="timer-block">
+            <span class="label-text">Inactivity Timeout</span>
+            <div class="segmented" role="group" aria-label="Inactivity timeout">
+              <button type="button" data-timeout="30">30 seconds</button>
+              <button type="button" data-timeout="60">1 minute</button>
+              <button type="button" data-timeout="300">5 minutes</button>
+              <button type="button" data-timeout="900">15 minutes</button>
+            </div>
+          </div>
+
+          <div class="save-row">
+            <button id="savePolicyBtn" type="button" class="primary-btn">Save Locking Policy</button>
+            <span id="policyFeedback" class="muted"></span>
+          </div>
+        </section>
+
+        <section id="password" class="panel">
+          <div class="panel-head">
+            <h3>Change Master Password</h3>
+          </div>
+          <form id="changePasswordForm" class="password-form">
+            <input id="currPwd" type="password" autocomplete="current-password" required placeholder="Current master password" />
+            <input id="newPwd" type="password" autocomplete="new-password" minlength="8" required placeholder="New master password (min 8 chars)" />
+            <input id="confirmNewPwd" type="password" autocomplete="new-password" minlength="8" required placeholder="Confirm new password" />
+            <button type="submit" class="primary-btn">Update Master Password</button>
+          </form>
+          <p id="pwdFeedback" class="muted"></p>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+  </body>
+</html>

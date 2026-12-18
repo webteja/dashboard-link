@@ -1,0 +1,165 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'protectionEnabled', 'autoLockTabSwitch', 'autoLockWindowBlur',
+          'inactivityTimeoutSec', 'cameraConsentEnabled', 'retentionDays',
+          'appearance', 'protectedDomains', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'protectionEnabled', 'autoLockTabSwitch', 'autoLockWindowBlur',
+          'inactivityTimeoutSec', 'cameraConsentEnabled', 'retentionDays',
+          'appearance', 'protectedDomains', 'updatedAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == userId && data.ownerId.size() <= 128 &&
+        data.protectionEnabled is bool &&
+        data.autoLockTabSwitch is bool &&
+        data.autoLockWindowBlur is bool &&
+        data.inactivityTimeoutSec is number && data.inactivityTimeoutSec in [30, 60, 300, 900] &&
+        data.cameraConsentEnabled is bool &&
+        data.retentionDays is number && data.retentionDays in [7, 30, 90] &&
+        data.appearance is string && data.appearance in ['light', 'dark', 'system'] &&
+        data.protectedDomains is list && data.protectedDomains.size() >= 1 && data.protectedDomains.size() <= 16 &&
+        data.protectedDomains[0] is string && data.protectedDomains[0].size() <= 120 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSecurityEvent(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'eventType', 'domain', 'attemptCount',
+          'lockoutDurationSec', 'source', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'eventType', 'domain', 'accountHint', 'attemptCount',
+          'lockoutDurationSec', 'source', 'captureId', 'targetUrl', 'createdAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == userId && data.ownerId.size() <= 128 &&
+        data.eventType is string && data.eventType in [
+          'ACCESS_ATTEMPT', 'AUTH_SUCCESS', 'AUTH_FAILURE', 'LOCKOUT_TRIGGERED',
+          'AUTO_LOCK_TAB_SWITCH', 'AUTO_LOCK_WINDOW_BLUR', 'AUTO_LOCK_INACTIVITY',
+          'MANUAL_LOCK_ALL', 'PASSWORD_CHANGED', 'SETTINGS_UPDATED'
+        ] &&
+        data.domain is string && data.domain.size() >= 3 && data.domain.size() <= 120 &&
+        (!('accountHint' in data) || (data.accountHint is string && data.accountHint.size() <= 40)) &&
+        data.attemptCount is number && data.attemptCount >= 0 && data.attemptCount <= 100 &&
+        data.lockoutDurationSec is number && data.lockoutDurationSec >= 0 && data.lockoutDurationSec <= 3600 &&
+        data.source is string && data.source in ['extension', 'web_simulator'] &&
+        (!('captureId' in data) || isValidId(data.captureId)) &&
+        (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 512)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVerificationCapture(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'storagePath', 'triggerEvent', 'domain', 'consentAcknowledged', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'storagePath', 'triggerEvent', 'domain', 'targetUrl',
+          'source', 'thumbnailDataUrl', 'consentAcknowledged', 'createdAt'
+        ]) &&
+        data.ownerId is string && data.ownerId == userId && data.ownerId.size() <= 128 &&
+        data.storagePath is string && data.storagePath.size() >= 5 && data.storagePath.size() <= 256 &&
+        data.triggerEvent is string && data.triggerEvent.size() >= 3 && data.triggerEvent.size() <= 40 &&
+        data.domain is string && data.domain.size() >= 3 && data.domain.size() <= 120 &&
+        (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 512)) &&
+        (!('source' in data) || (data.source is string && data.source in ['extension', 'web_simulator'])) &&
+        (!('thumbnailDataUrl' in data) || (
+          data.thumbnailDataUrl is string &&
+          data.thumbnailDataUrl.size() <= 65000 &&
+          data.thumbnailDataUrl.matches('^data:image/(jpeg|webp);base64,[A-Za-z0-9+/=]+$')
+        )) &&
+        data.consentAcknowledged is bool && data.consentAcknowledged == true &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /settings/{settingId} {
+        allow get: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(settingId) && isOwner(userId) &&
+          isValidSettings(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(settingId) && isOwner(userId) &&
+          isValidSettings(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'protectionEnabled', 'autoLockTabSwitch', 'autoLockWindowBlur',
+            'inactivityTimeoutSec', 'cameraConsentEnabled', 'retentionDays',
+            'appearance', 'protectedDomains', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(settingId) && isOwner(userId);
+      }
+
+      match /securityEvents/{eventId} {
+        allow get: if isValidId(userId) && isValidId(eventId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(eventId) && isOwner(userId) &&
+          isValidSecurityEvent(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(eventId) && isOwner(userId);
+      }
+
+      match /captures/{captureId} {
+        allow get: if isValidId(userId) && isValidId(captureId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(captureId) && isOwner(userId) &&
+          isValidVerificationCapture(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(captureId) && isOwner(userId);
+      }
+    }
+  }
+}

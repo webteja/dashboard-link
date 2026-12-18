@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iris – Private Tabs</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup-shell">
+      <header class="popup-header">
+        <div>
+          <p class="eyebrow">Iris Private Tabs</p>
+          <h1 id="statusTitle" class="status-title">Protection Active</h1>
+        </div>
+        <span id="cloudText" class="cloud-meta">Pair App</span>
+      </header>
+
+      <div class="stats-row">
+        <div class="stat-item">
+          <span class="stat-label">Protected Tabs</span>
+          <strong id="tabCount" class="stat-val">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Shortcut</span>
+          <strong class="stat-val">Alt+Shift+L</strong>
+        </div>
+      </div>
+
+      <div class="btn-stack">
+        <button id="lockAllBtn" class="primary-btn" type="button">Lock All Protected Tabs</button>
+        <button id="openAppDashBtn" class="secondary-btn" type="button">Open Iris App Dashboard</button>
+        <button id="openSetupBtn" class="secondary-btn" type="button">Device Setup &amp; Cloud Pair</button>
+      </div>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
